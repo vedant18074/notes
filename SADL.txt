@@ -1,0 +1,605 @@
+Exp 1:
+1. Start DVWA
+1.	Open Ubuntu Terminal.
+2.	Start Apache and MariaDB:
+sudo systemctl start apache2
+sudo systemctl start mariadb
+3.	Open Firefox.
+4.	Visit: http://127.0.0.1/DVWA
+5.	Log in:
+o	Username: admin
+o	Password: password
+2. Set Security Level
+1.	Click DVWA Security from the left menu.
+2.	Select Low.
+3.	Click Submit.
+3. Execute the experiments
+Follow the corresponding steps for each vulnerability.
+Test 1: SQL Injection
+1.	Click SQL Injection.
+2.	Enter 1 in the User ID field and click Submit.
+3.	Replace it with:
+1' OR '1'='1
+4.	Click Submit.
+5.	Observe multiple users' details.
+6.	Take a screenshot.
+Test 2: Reflected XSS
+1.	Click XSS (Reflected).
+2.	Enter:
+<script>alert('XSS')</script>
+3.	Click Submit.
+4.	Observe the JavaScript alert displaying XSS.
+5.	Take a screenshot.
+Test 3: Stored XSS
+1.	Click XSS (Stored).
+2.	Enter Name: Bob.
+3.	Enter Message:
+<script>alert('stored xss')</script>
+4.	Click Sign Guestbook.
+5.	Refresh the page.
+6.	Observe the alert appearing again.
+7.	Take a screenshot.
+Test 4: Command Injection
+1.	Click Command Injection.
+2.	Enter 127.0.0.1 and click Submit.
+3.	Now enter:
+127.0.0.1 && whoami
+4.	Click Submit.
+5.	Observe the system username.
+6.	Repeat with:
+127.0.0.1 && pwd
+127.0.0.1 && ls
+127.0.0.1 && date
+127.0.0.1 && uname -a
+7. Take screenshots.
+Test 5: File Inclusion (LFI)
+1.	Click File Inclusion.
+2.	Click File1 to observe normal file loading.
+3.	Modify the URL parameter from:
+?page=file1.php
+to:
+?page=/etc/passwd
+4.	Press Enter.
+5.	Observe the Linux system account information.
+6.	Take a screenshot.
+
+Experiment 2: Threat Modeling for DVWA – Execution Steps
+1.	Start Ubuntu and open the DVWA application in Firefox.
+2.	Log in using the default credentials (admin / password).
+3.	Identify important assets such as user accounts, credentials, database and uploaded files.
+4.	Open different DVWA modules and identify their input fields and attack surfaces.
+5.	Select the SQL Injection module and observe how user input interacts with the database.
+6.	Select the Command Injection module and observe how input is processed by the system.
+7.	Select the Brute Force module and examine the login mechanism.
+8.	Identify potential threats in each module using the STRIDE framework.
+9.	Classify threats into six categories:
+10.	Prepare a threat analysis table containing at least 10 entries with:
+o	DVWA Module
+o	STRIDE Category
+o	Threat Description
+o	Cause
+o	Mitigation
+DVWA Module	STRIDE Category	Threat Description	Cause	Mitigation
+SQL Injection	Information Disclosure	Attacker retrieves sensitive database information.	Improper input validation and insecure SQL queries.	Use prepared statements and parameterized queries.
+Brute Force	Spoofing	Attacker guesses usernames and passwords to gain unauthorized access.	Weak passwords and unlimited login attempts.	Use strong passwords, CAPTCHA and account lockout.
+Command Injection	Elevation of Privilege	Attacker executes unauthorized system commands.	User input is directly passed to system commands.	Validate input and avoid direct shell execution.
+Cross-Site Scripting (XSS)	Tampering	Malicious JavaScript modifies webpage content.	Improper input sanitization and output encoding.	Implement input validation and output encoding.
+Insecure CAPTCHA	Denial of Service	Automated requests bypass CAPTCHA protection and overload application functions.	Weak CAPTCHA implementation.	Use strong CAPTCHA and rate limiting.
+
+Experiment 3: Implement secure input validation and sanitization
+The experiment uses a PHP form with three fields:
+•	Name: Only alphabets and spaces are allowed.
+•	Age: Integer between 18 and 60.
+•	Password: Minimum 8 characters, including uppercase, lowercase, number, and special character.
+The program should accept valid inputs and reject invalid inputs. It also uses trim() and htmlspecialchars() to handle input safely. (As described on pages 1–2 of your PDF.)
+1. Simple PHP program
+Save this code in a file named index.php.
+
+<?php
+$name = "";
+$age = "";
+$password = "";
+$message = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+
+    $name = trim($_POST["name"]);
+    $age = trim($_POST["age"]);
+    $password = $_POST["password"];
+
+    
+    if (!preg_match("/^[a-zA-Z ]+$/", $name)) {
+        $message = "Invalid Name. Only alphabets and spaces are allowed.";
+    }
+
+    
+    elseif (!filter_var($age, FILTER_VALIDATE_INT) ||
+            $age < 18 || $age > 60) {
+        $message = "Invalid Age. Age must be between 18 and 60.";
+    }
+
+    
+    elseif (!preg_match(
+        "/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[\W_]).{8,}$/",
+        $password
+    )) {
+        $message = "Weak Password. Use uppercase, lowercase, number, special character and 8 characters.";
+    }
+
+    else {
+        $message = "Validation Success!";
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Secure Input Validation</title>
+</head>
+<body>
+
+<h2>Secure Input Validation</h2>
+
+<form method="post">
+
+    Name:
+    <input type="text" name="name" required>
+    <br><br>
+
+    Age:
+    <input type="number" name="age" required>
+    <br><br>
+
+    Password:
+    <input type="password" name="password" required>
+    <br><br>
+
+    <input type="submit" value="Submit">
+
+</form>
+
+<h3>
+    <?php
+    echo htmlspecialchars($message, ENT_QUOTES, "UTF-8");
+    ?>
+</h3>
+
+</body>
+</html>
+2. Bulletin / Procedure for performing the experiment
+Step 1: Start the services
+Open the Ubuntu terminal and execute:
+sudo service apache2 start
+sudo service mysql start
+Check Apache:
+sudo service apache2 status
+Step 2: Create the project folder
+sudo mkdir /var/www/html/secure_form
+Step 3: Create the PHP file
+sudo nano /var/www/html/secure_form/index.php
+Paste the above PHP code.
+Save the file:
+•	Press Ctrl + O
+•	Press Enter
+•	Press Ctrl + X
+Step 4: Open the application
+Open Firefox or any browser and enter:
+http://localhost/secure_form/
+The Secure Input Validation form will appear.
+3. Test the program
+Name	Age	Password	Result
+Bob	21	Abcd@123	Success
+Bob123	21	Abcd@123	Invalid Name
+Bob	15	Abcd@123	Invalid Age
+Bob	21	abc123	Weak Password
+<script>alert(1)</script>	21	Abcd@123	Invalid Name
+4. Important functions used
+Function	Purpose
+trim()	Removes extra spaces
+preg_match()	Checks input using regular expressions
+filter_var()	Validates integer input
+htmlspecialchars()	Escapes output to prevent XSS
+
+
+
+Your Experiment No. 4 – SQL Injection and XSS Prevention is based on PHP and MySQL.
+The experiment demonstrates:
+1.	SQL Injection prevention using prepared statements.
+2.	XSS prevention using htmlspecialchars() and strip_tags().
+Below is a simple version suitable for practical execution, based on your PDF (pages 1–2 and 5–8).
+1. Simple PHP code
+Create a file named index.php.
+
+<?php
+$conn = new mysqli("localhost", "root", "", "securitylab");
+
+$message = "";
+
+if (isset($_POST["login"])) {
+
+    $username = $_POST["username"];
+    $password = $_POST["password"];
+
+    // SQL Injection Prevention
+    $stmt = $conn->prepare(
+        "SELECT * FROM users WHERE username=? AND password=?"
+    );
+
+    $stmt->bind_param("ss", $username, $password);
+    $stmt->execute();
+
+    $result = $stmt->get_result();
+
+    if ($result->num_rows > 0) {
+        $message = "Login Successful";
+    } else {
+        $message = "Login Failed";
+    }
+}
+
+// XSS Prevention
+$name = "";
+
+if (isset($_POST["submit"])) {
+    $name = strip_tags($_POST["name"]);
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>Secure Login</h2>
+
+<form method="post">
+    Username:
+    <input type="text" name="username">
+    <br><br>
+
+    Password:
+    <input type="password" name="password">
+    <br><br>
+
+    <input type="submit" name="login" value="Login">
+</form>
+
+<h3><?php echo htmlspecialchars($message); ?></h3>
+
+<hr>
+
+<h2>XSS Prevention</h2>
+
+<form method="post">
+    Enter Name:
+    <input type="text" name="name">
+    <input type="submit" name="submit" value="Submit">
+</form>
+
+<p>
+<?php
+echo htmlspecialchars($name, ENT_QUOTES, "UTF-8");
+?>
+</p>
+
+</body>
+</html>
+2. Bulletin steps to execute
+Step 1: Start services
+Open the Ubuntu terminal and type:
+sudo service apache2 start
+sudo service mysql start
+Step 2: Create database
+sudo mysql
+Enter the following SQL commands:
+CREATE DATABASE securitylab;
+USE securitylab;
+
+CREATE TABLE users (
+    username VARCHAR(50),
+    password VARCHAR(50)
+);
+
+INSERT INTO users VALUES ('Bob', '1234');
+
+EXIT;
+Step 3: Create project folder
+sudo mkdir /var/www/html/secure_form
+Step 4: Create PHP file
+sudo nano /var/www/html/secure_form/index.php
+Paste the above PHP code.
+Save using:
+•	Ctrl + O
+•	Press Enter
+•	Ctrl + X
+Step 5: Execute the program
+Open the browser and enter:
+http://localhost/secure_form/
+3. Test the output
+Username	Password	Output
+Bob	1234	Login Successful
+Kent	wrong	Login Failed
+' OR '1'='1	any	Login Failed
+For the XSS test, enter:
+<script>alert("XSS Attack")</script>
+The script should appear as text instead of executing.
+
+
+
+Experiment No. 5: Static Code Analysis
+1. Aim
+To analyze source code using static security analysis tools and identify coding errors and vulnerabilities.
+2. Simple sample code
+Create a C file to demonstrate a buffer overflow warning.
+Filename: vulnerable.c
+
+#include <stdio.h>
+
+int main() {
+    char name[10];
+
+    printf("Enter your name: ");
+    gets(name);
+
+    printf("Hello %s\n", name);
+
+    return 0;
+}
+Note: gets() is unsafe because it does not check the input length. It is intentionally used here so the analysis tool can detect the vulnerability. Do not use it in real programs.
+3. Bulletin / Procedure
+Step 1: Open Ubuntu terminal
+Press Ctrl + Alt + T.
+Step 2: Install Flawfinder
+sudo apt update
+sudo apt install flawfinder -y
+Step 3: Create the C file
+nano vulnerable.c
+Paste the above code.
+Save using Ctrl + O, press Enter, then Ctrl + X.
+Step 4: Execute Flawfinder
+flawfinder vulnerable.c
+The tool will display security warnings and identify the unsafe gets() function.
+Step 5: Install Semgrep
+python3 -m pip install semgrep --break-system-packages
+Check installation:
+semgrep --version
+Step 6: Execute Semgrep
+semgrep --config=p/security-audit vulnerable.c
+Review the generated security report.
+Step 7: Save the report
+flawfinder vulnerable.c > flawfinder_report.txt
+4. Expected output
+•	Flawfinder identifies the unsafe gets() function.
+•	Semgrep scans the source code and displays security findings.
+•	The report highlights potential vulnerabilities.
+
+
+Experiment No. 7
+Vulnerability Assessment of Web Applications using Static and Dynamic Analysis
+1. Aim
+To identify web application vulnerabilities using static and dynamic analysis tools and prepare a remediation report based on OWASP Top 10.
+2. Requirements
+•	Ubuntu Linux
+•	Apache, PHP, MySQL
+•	DVWA
+•	SonarQube
+•	OWASP ZAP or Burp Suite
+•	Firefox browser
+3. Installation and Execution Steps
+Step 1: Update Ubuntu and install packages
+Open Terminal:
+sudo apt update
+sudo apt install apache2 mysql-server php php-mysql git docker.io -y
+Start services:
+sudo systemctl start apache2
+sudo systemctl start mysql
+sudo systemctl enable --now docker
+Step 2: Install DVWA
+cd /var/www/html
+sudo git clone https://github.com/digininja/DVWA.git
+Open Firefox:
+http://localhost/DVWA
+Login:
+•	Username: admin
+•	Password: password
+Go to DVWA Setup and click Create / Reset Database.
+Step 3: Install SonarQube
+Run SonarQube using Docker:
+sudo docker run -d --name sonarqube \
+-p 9000:9000 \
+sonarqube:community
+Check:
+sudo docker ps
+Open Firefox:
+http://localhost:9000
+Login:
+•	Username: admin
+•	Password: admin
+Change the password if prompted.
+Step 4: Create SonarQube Project
+1.	Click Create Project.
+2.	Enter project name: Experiment7.
+3.	Generate a token.
+4.	Select local analysis.
+5.	Follow the displayed instructions to scan the source code.
+Step 5: Install OWASP ZAP
+sudo snap install zaproxy --classic
+Launch:
+zaproxy
+Step 6: Configure Browser Proxy
+In Firefox Network Settings, select Manual Proxy and enter:
+•	IP: 127.0.0.1
+•	Port: 8080
+Step 7: Perform Static Analysis
+1.	Open SonarQube.
+2.	Select the project.
+3.	Scan the PHP source code.
+4.	View detected vulnerabilities and code issues.
+5.	Save the report or screenshot.
+Step 8: Perform Dynamic Analysis
+1.	Open OWASP ZAP.
+2.	Select Automated Scan.
+3.	Enter the DVWA URL:
+http://localhost/DVWA
+4.	Start the scan.
+5.	Open the Alerts tab.
+6.	Record detected vulnerabilities such as SQL Injection and XSS.
+4. Simple Vulnerable PHP Code
+Create a file:
+sudo nano /var/www/html/vulnerable.php
+Enter:
+<?php
+$conn = mysqli_connect("localhost","root","","test");
+
+$id = $_GET['id'];
+
+$sql = "SELECT * FROM users WHERE id='$id'";
+$result = mysqli_query($conn,$sql);
+
+while($row = mysqli_fetch_assoc($result)) {
+    echo $row['username'];
+}
+?>
+Save using Ctrl+O → Enter → Ctrl+X.
+Execute in browser:
+http://localhost/vulnerable.php?id=1
+5. Secure Code
+<?php
+$conn = mysqli_connect("localhost","root","","test");
+
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+
+$stmt = mysqli_prepare(
+    $conn,
+    "SELECT username FROM users WHERE id=?"
+);
+
+mysqli_stmt_bind_param($stmt, "i", $id);
+mysqli_stmt_execute($stmt);
+
+$result = mysqli_stmt_get_result($stmt);
+
+while($row = mysqli_fetch_assoc($result)) {
+    echo htmlspecialchars($row['username']);
+}
+?>
+
+Experiment No. 8
+Develop Role-Based Authentication and Access Control System (RBAC)
+1. Aim
+To develop a role-based authentication and access control system using PHP and MySQL.
+2. Installation
+Open Ubuntu Terminal and execute:
+sudo apt update
+sudo apt install apache2 mysql-server php php-mysql -y
+Start services:
+sudo systemctl start apache2
+sudo systemctl start mysql
+3. Create Database
+sudo mysql
+Execute SQL commands:
+CREATE DATABASE rbac_system;
+USE rbac_system;
+
+CREATE TABLE roles (
+id INT PRIMARY KEY,
+role_name VARCHAR(50)
+);
+
+INSERT INTO roles VALUES
+(1,'Admin'),(2,'Faculty'),(3,'Student'),(4,'Guest');
+
+CREATE TABLE users (
+id INT AUTO_INCREMENT PRIMARY KEY,
+username VARCHAR(50),
+password_hash VARCHAR(255),
+role_id INT
+);
+
+EXIT;
+4. Create PHP Program
+Create folder:
+sudo mkdir /var/www/html/rbac
+cd /var/www/html/rbac
+Create file:
+sudo nano index.php
+Paste this simple login and role-based access code:
+
+<?php
+session_start();
+
+$conn = mysqli_connect(
+    "localhost", "root", "", "rbac_system"
+);
+
+if (isset($_POST['login'])) {
+    $username = $_POST['username'];
+    $password = $_POST['password'];
+
+    $stmt = mysqli_prepare(
+        $conn,
+        "SELECT * FROM users WHERE username=?"
+    );
+
+    mysqli_stmt_bind_param($stmt, "s", $username);
+    mysqli_stmt_execute($stmt);
+
+    $result = mysqli_stmt_get_result($stmt);
+    $user = mysqli_fetch_assoc($result);
+
+    if ($user && password_verify(
+        $password, $user['password_hash']
+    )) {
+        $_SESSION['role'] = $user['role_id'];
+        echo "Login Successful<br>";
+
+        if ($_SESSION['role'] == 1)
+            echo "Admin Access";
+        elseif ($_SESSION['role'] == 2)
+            echo "Faculty Access";
+        elseif ($_SESSION['role'] == 3)
+            echo "Student Access";
+        else
+            echo "Guest Access";
+    } else {
+        echo "Invalid Login";
+    }
+}
+?>
+
+<form method="post">
+Username: <input name="username" required><br>
+Password: <input type="password" name="password" required><br>
+<button name="login">Login</button>
+</form>
+Save: Ctrl+O → Enter → Ctrl+X
+5. Create User
+Generate a bcrypt password hash:
+php -r "echo password_hash('admin123', PASSWORD_BCRYPT);"
+Copy the generated hash and insert it into MySQL:
+sudo mysql
+USE rbac_system;
+
+INSERT INTO users(username,password_hash,role_id)
+VALUES('admin','PASTE_HASH_HERE',1);
+
+EXIT;
+6. Execute the Program
+1.	Start Apache and MySQL.
+2.	Open Firefox.
+3.	Enter:
+http://localhost/rbac/index.php
+4.	Login using:
+o	Username: admin
+o	Password: admin123
+5.	Observe the output:
+Login Successful
+Admin Access
+7. Testing
+Register or insert users with different role IDs:
+•	1 – Admin
+•	2 – Faculty
+•	3 – Student
+•	4 – Guest
+Login with each user and verify that the corresponding role message is displayed.
+
